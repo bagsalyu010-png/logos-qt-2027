@@ -1,0 +1,49 @@
+
+name: Deploy LOGOS QT 2027
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare website
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname 'LOGOS_QT_2027_V13*.zip' -print -quit)
+          test -n "$ZIP_FILE"
+          mkdir _site
+          unzip -q "$ZIP_FILE" -d _site
+          if [ -d "_site/logos_qt_2027_v5" ]; then
+            cp -a _site/logos_qt_2027_v5/. _site/
+            rm -rf _site/logos_qt_2027_v5
+          fi
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
